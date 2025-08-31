@@ -31,4 +31,4 @@ jobs:
 
     - name: Start Docker Compose
       run: |
-        docker-compose -f deployments/docker-compose.yml up -d --build
+        docker compose -f deployments/docker-compose.yml up -d --build
