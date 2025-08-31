@@ -1,0 +1,34 @@
+name: go-elk-crud CI/CD
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  build-test-deploy:
+    runs-on: ubuntu-latest
+
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v3
+
+    - name: Set up Go
+      uses: actions/setup-go@v4
+      with:
+        go-version: '1.25.0'
+
+    - name: Install dependencies
+      run: go mod tidy
+
+    - name: Run all tests
+      run: go test ./... -v
+
+    - name: Build Docker image
+      run: |
+        docker build -t crud-mock:latest .
+
+    - name: Start Docker Compose
+      run: |
+        docker-compose -f deployments/docker-compose.yml up -d --build

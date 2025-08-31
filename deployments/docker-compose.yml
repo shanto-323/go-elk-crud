@@ -1,0 +1,67 @@
+services:
+
+  elasticsearch:
+    image: docker.elastic.co/elasticsearch/elasticsearch:8.14.3
+    container_name: es01
+    environment:
+      - discovery.type=single-node
+      - xpack.security.enabled=false
+      - ES_JAVA_OPTS=-Xms1g -Xmx1g
+    ports:
+      - "9200:9200"
+    volumes:
+      - esdata:/usr/share/elasticsearch/data
+    networks:
+      - mock
+
+  kibana:
+    image: docker.elastic.co/kibana/kibana:8.14.3
+    container_name: kib01
+    environment:
+      - ELASTICSEARCH_HOSTS=http://elasticsearch:9200
+    ports:
+      - "5601:5601"
+    depends_on: [elasticsearch]
+    networks:
+      - mock
+
+  logstash:
+    image: docker.elastic.co/logstash/logstash:8.14.3
+    container_name: lst01
+    ports:
+      - "5044:5044"
+    volumes:
+      - ./elk/pipeline.conf:/usr/share/logstash/pipeline/logstash.conf:ro
+    depends_on: [elasticsearch]
+    networks:
+      - mock
+
+  filebeat:
+    image: docker.elastic.co/beats/filebeat:8.14.3
+    container_name: fbeat01
+    user: root
+    volumes:
+      - ./elk/filebeat.yml:/usr/share/filebeat/filebeat.yml:ro
+      - /var/lib/docker/containers:/var/lib/docker/containers:ro
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    depends_on: [logstash]
+    networks:
+      - mock
+
+  mock:
+    container_name: crud-mock
+    build:
+      context: ..
+      dockerfile: Dockerfile
+    labels:
+      log_project: "crud-mock" 
+    ports:
+      - "8080:8080"
+    networks:
+      - mock
+
+volumes:
+  esdata:
+
+networks:
+  mock:
